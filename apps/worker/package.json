@@ -1,0 +1,28 @@
+{
+  "name": "@repo/worker",
+  "version": "0.0.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "lint": "tsc --noEmit",
+    "test:render": "tsx src/test-render.ts"
+  },
+  "dependencies": {
+    "@repo/shared": "workspace:*",
+    "@repo/db": "workspace:*",
+    "@repo/storage": "workspace:*",
+    "bullmq": "^5.12.0",
+    "ioredis": "^5.4.0",
+    "sharp": "^0.33.0",
+    "@napi-rs/canvas": "^0.1.65",
+    "dotenv": "^16.4.0"
+  },
+  "devDependencies": {
+    "@repo/tsconfig": "workspace:*",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.5.0"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "image-art-platform",
+  "private": true,
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "db:generate": "turbo db:generate --filter=@repo/db",
+    "db:migrate": "turbo db:migrate --filter=@repo/db",
+    "db:seed": "turbo db:seed --filter=@repo/db"
+  },
+  "devDependencies": {
+    "turbo": "^2.1.0",
+    "typescript": "^5.5.0"
+  },
+  "packageManager": "pnpm@9.6.0"
+}

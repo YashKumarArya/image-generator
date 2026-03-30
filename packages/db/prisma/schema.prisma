@@ -1,0 +1,137 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum JobStatus {
+  PENDING
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum StyleType {
+  GRID
+  HALFTONE
+}
+
+enum StorageProvider {
+  LOCAL
+  S3
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String?
+  avatarUrl String?  @map("avatar_url")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  imageJobs    ImageJob[]
+  imageAssets  ImageAsset[]
+  stylePresets StylePreset[]
+
+  @@map("users")
+}
+
+model ImageJob {
+  id     String    @id @default(uuid())
+  status JobStatus @default(PENDING)
+
+  // Processing params
+  style  StyleType
+  params Json // { gridSize, contrast, brightness, dotSpacing, maxRadius, ... }
+
+  // Result metadata (palette, etc.) — populated after rendering
+  metadata Json? // { palette: [{ color, count }] }
+
+  // BullMQ reference
+  bullmqJobId String? @map("bullmq_job_id")
+  progress    Int     @default(0) // 0–100
+
+  // Error tracking
+  errorMessage String? @map("error_message")
+
+  // Relations
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  sourceAssetId String     @map("source_asset_id")
+  sourceAsset   ImageAsset @relation("JobSource", fields: [sourceAssetId], references: [id])
+
+  resultAssetId String?     @map("result_asset_id")
+  resultAsset   ImageAsset? @relation("JobResult", fields: [resultAssetId], references: [id])
+
+  presetId String?      @map("preset_id")
+  preset   StylePreset? @relation(fields: [presetId], references: [id])
+
+  // Timing
+  startedAt   DateTime? @map("started_at")
+  completedAt DateTime? @map("completed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@index([status])
+  @@map("image_jobs")
+}
+
+model ImageAsset {
+  id String @id @default(uuid())
+
+  // File info
+  filename String
+  mimeType String @map("mime_type")
+  size     Int // bytes
+  width    Int?
+  height   Int?
+
+  // Storage
+  storageProvider StorageProvider @default(LOCAL) @map("storage_provider")
+  storagePath     String         @map("storage_path") // local path or S3 key
+  publicUrl       String?        @map("public_url") // CDN / presigned URL
+
+  // Relations
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  jobsAsSource ImageJob[] @relation("JobSource")
+  jobsAsResult ImageJob[] @relation("JobResult")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@map("image_assets")
+}
+
+model StylePreset {
+  id String @id @default(uuid())
+
+  name         String
+  description  String?
+  style        StyleType
+  params       Json // Default params for this style
+  thumbnailUrl String?   @map("thumbnail_url")
+
+  isPublic Boolean @default(false) @map("is_public")
+
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  imageJobs ImageJob[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@index([isPublic])
+  @@map("style_presets")
+}
